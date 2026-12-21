@@ -1,3 +1,7 @@
+## Build requirements
+
+Use JDK 25 for the full Gradle build and to run the server. The published `wkd-api` and `wkd-client` libraries target Java 11.
+
 ## Publishing to maven local
 
 `:wkd-api` and `:wkd-client` can be published to maven local by running:

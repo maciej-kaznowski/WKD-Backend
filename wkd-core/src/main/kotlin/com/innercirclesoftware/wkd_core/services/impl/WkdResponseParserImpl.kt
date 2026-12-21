@@ -1,6 +1,7 @@
 package com.innercirclesoftware.wkd_core.services.impl
 
 import arrow.core.*
+import arrow.core.raise.either
 import com.innercirclesoftware.wkd_api.models.Journey
 import com.innercirclesoftware.wkd_api.models.JourneyOperationMode
 import com.innercirclesoftware.wkd_api.models.JourneyStation
@@ -56,18 +57,17 @@ class WkdResponseParserImpl : WkdResponseParser {
                     )
                 }
             }
-            .flatMap { trains -> trains.traverseEither { train -> parseTrain(train) } }
+            .flatMap { trains -> either { trains.map { train -> parseTrain(train).bind() } } }
     }
 
     private val parseTrain: (Element) -> Either<JourneyResponseParseError, SearchResponseJourneyBuilder> = { train ->
-        parseStartTime(train)
-            .zip(
-                parseEndTime(train),
-                parseDistanceMeters(train),
-                parseJourneyOperationMode(train)
-            ) { start, end, distanceMeters, journeyOperationMode ->
-                parsedSearchResponse(start, end, distanceMeters, journeyOperationMode)
-            }
+        val start = parseStartTime(train)
+        val end = parseEndTime(train)
+        val distanceMeters = parseDistanceMeters(train)
+        val journeyOperationMode = parseJourneyOperationMode(train)
+        either {
+            parsedSearchResponse(start.bind(), end.bind(), distanceMeters.bind(), journeyOperationMode.bind())
+        }
     }
     private val parseStartTime: (Element) -> Either<JourneyResponseParseError, LocalTime> =
         { parseTimeForType(it, "Odjazd") }
@@ -87,8 +87,8 @@ class WkdResponseParserImpl : WkdResponseParser {
                     }
                 }
                 .flatMap { trainDetails ->
-                    trainDetails.getOrNull(0)
-                        .rightIfNotNull { JourneyResponseParseError.MalformedDocument("""Expected single match for ".train-details" for journeyOperationMode in $train""") }
+                    trainDetails.getOrNull(0)?.right()
+                        ?: JourneyResponseParseError.MalformedDocument("""Expected single match for ".train-details" for journeyOperationMode in $train""").left()
                 }
                 .map { trainDetails ->
                     trainDetails
@@ -122,25 +122,23 @@ class WkdResponseParserImpl : WkdResponseParser {
                         emptySequence()
                     }
                 }
-                .firstOrNull()
-                .rightIfNotNull {
-                    JourneyResponseParseError.MalformedDocument("""Could not find time for type=$type in $train""")
-                }
-                .flatMap { trainTimeStr ->
-                    Either.catch { LocalTime.parse(trainTimeStr, TIME_PATTERN) }
-                        .mapLeft { throwable ->
-                            when (throwable) {
-                                is DateTimeParseException -> JourneyResponseParseError.IncorrectFormat(
-                                    value = trainTimeStr,
-                                    message = """Time="$trainTimeStr" does not match pattern="$TIME_PATTERN"""",
-                                    cause = throwable,
-                                )
-                                else -> JourneyResponseParseError.Unknown(
-                                    message = """Unknown error parsing time="$trainTimeStr" with pattern="$TIME_PATTERN"""",
-                                    cause = throwable,
-                                )
-                            }
-                        }
+                .firstOrNull()?.right()
+                ?: JourneyResponseParseError.MalformedDocument("""Could not find time for type=$type in $train""").left()
+        }
+        .flatMap { trainTimeStr ->
+            Either.catch { LocalTime.parse(trainTimeStr, TIME_PATTERN) }
+                .mapLeft { throwable ->
+                    when (throwable) {
+                        is DateTimeParseException -> JourneyResponseParseError.IncorrectFormat(
+                            value = trainTimeStr,
+                            message = """Time="$trainTimeStr" does not match pattern="$TIME_PATTERN"""",
+                            cause = throwable,
+                        )
+                        else -> JourneyResponseParseError.Unknown(
+                            message = """Unknown error parsing time="$trainTimeStr" with pattern="$TIME_PATTERN"""",
+                            cause = throwable,
+                        )
+                    }
                 }
         }
 
@@ -156,8 +154,8 @@ class WkdResponseParserImpl : WkdResponseParser {
             }
         }
         .flatMap { trainCourseInfo ->
-            trainCourseInfo.getOrNull(0)
-                .rightIfNotNull { JourneyResponseParseError.MalformedDocument("""Expected single match for ".train-course-info" for distance in $train""") }
+            trainCourseInfo.getOrNull(0)?.right()
+                ?: JourneyResponseParseError.MalformedDocument("""Expected single match for ".train-course-info" for distance in $train""").left()
         }
         .map { articleBody -> articleBody.children() }
         .flatMap { child ->
@@ -167,10 +165,8 @@ class WkdResponseParserImpl : WkdResponseParser {
                 .mapNotNull { text -> """(\d+) km""".toRegex().matchEntire(text) }
                 .flatMap { it.groupValues.drop(1) }
                 .map { it.toDouble() }
-                .firstOrNull()
-                .rightIfNotNull {
-                    JourneyResponseParseError.MalformedDocument("""Could not find matching distance for for $train""")
-                }
+                .firstOrNull()?.right()
+                ?: JourneyResponseParseError.MalformedDocument("""Could not find matching distance for for $train""").left()
         }
         .map { km -> (km * 1000).toInt() }
 }

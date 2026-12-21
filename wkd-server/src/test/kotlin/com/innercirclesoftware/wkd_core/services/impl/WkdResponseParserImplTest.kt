@@ -1,6 +1,6 @@
 package com.innercirclesoftware.wkd_core.services.impl
 
-import arrow.core.getOrHandle
+import arrow.core.getOrElse
 import com.innercirclesoftware.wkd_core.services.WkdResponseParser
 import io.micronaut.test.extensions.junit5.annotation.MicronautTest
 import jakarta.inject.Inject
@@ -24,7 +24,7 @@ class WkdResponseParserImplTest {
         )!!
         val document = Jsoup.parse(response.bufferedReader().readText(), StandardCharsets.UTF_8.name())
         val result = wkdResponseParser.parseJourneySearchResponse(document)
-        val journeys = result.getOrHandle { error ->
+        val journeys = result.getOrElse { error ->
             fail { "error: $error" }
         }
         Assertions.assertTrue(journeys.isNotEmpty())

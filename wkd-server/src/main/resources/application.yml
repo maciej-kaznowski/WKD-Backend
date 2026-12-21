@@ -24,6 +24,9 @@ micronaut:
     netty:
       access-logger:
         enabled: true
+jackson:
+  date-time-features:
+    write-dates-as-timestamps: false
 healthchecksio:
   # A ping key generated in https://healthchecks.io/
   pingkey:

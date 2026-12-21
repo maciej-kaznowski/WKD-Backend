@@ -41,8 +41,8 @@ class JourneyController @Inject constructor(
             )
         }.let { (result, duration) ->
             result
-                .tap { healthReportingService.reportSearchEndpointHit() }
-                .tapLeft { healthReportingService.reportSearchEndpointHit(success = false) }
+                .onRight { healthReportingService.reportSearchEndpointHit() }
+                .onLeft { healthReportingService.reportSearchEndpointHit(success = false) }
                 .fold(
                     ifLeft = { error: WkdScrapeError ->
                         logger.warn("Scrape error for from=$fromStation, to=$toStation, time=$time, error=$error, duration=$duration")

@@ -1,9 +1,9 @@
 package com.innercirclesoftware.wkd_core.services.impl
 
 import arrow.core.Either
-import arrow.core.filterOrOther
 import arrow.core.flatMap
-import arrow.core.rightIfNotNull
+import arrow.core.left
+import arrow.core.right
 import com.innercirclesoftware.wkd_api.models.Journey
 import com.innercirclesoftware.wkd_api.models.Station
 import com.innercirclesoftware.wkd_core.Wkd
@@ -42,15 +42,12 @@ class JourneyServiceImpl @Inject internal constructor(
                 Either
                     .catch { call.execute() }
                     .mapLeft { throwable -> WkdScrapeError.HttpError("Error executing request", throwable) }
-                    .filterOrOther(Response::isSuccessful) { response ->
-                        WkdScrapeError.HttpError("Response not successful: $response", null)
+                    .flatMap { response ->
+                        if (response.isSuccessful) response.right()
+                        else WkdScrapeError.HttpError("Response not successful: $response", null).left()
                     }
             }
-            .flatMap { response ->
-                response.body.rightIfNotNull<WkdScrapeError, ResponseBody> {
-                    WkdScrapeError.HttpError("No body", null)
-                }
-            }
+            .map { response -> response.body }
             .flatMap { body ->
                 Either
                     .catch { body.use { Jsoup.requireParse(it.byteStream(), StandardCharsets.UTF_8, request.url) } }

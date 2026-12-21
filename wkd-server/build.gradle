@@ -1,12 +1,10 @@
 plugins {
-    id("org.jetbrains.kotlin.jvm") version "1.6.20"
-    id("org.jetbrains.kotlin.kapt") version "1.6.20"
-    id("org.jetbrains.kotlin.plugin.allopen") version "1.6.20"
-    id("com.github.johnrengelman.shadow") version "7.1.0"
-    id("io.micronaut.application") version "2.0.8"
+    id("org.jetbrains.kotlin.jvm")
+    id("org.jetbrains.kotlin.kapt")
+    id("org.jetbrains.kotlin.plugin.allopen")
+    id("com.gradleup.shadow") version "9.6.1"
+    id("io.micronaut.application") version "5.1.0"
 }
-
-def kotlinVersion = project.properties.get("kotlinVersion")
 
 micronaut {
     runtime("netty")
@@ -31,39 +29,27 @@ dependencies {
     implementation("io.micronaut:micronaut-http-client")
     implementation("io.micronaut:micronaut-runtime")
     implementation("io.micronaut.kotlin:micronaut-kotlin-runtime")
-    implementation("javax.annotation:javax.annotation-api")
     implementation("org.jetbrains.kotlin:kotlin-reflect:${kotlinVersion}")
-    implementation("org.jetbrains.kotlin:kotlin-stdlib-jdk8:${kotlinVersion}")
     runtimeOnly("ch.qos.logback:logback-classic")
-    implementation("io.micronaut:micronaut-validation")
-    runtimeOnly("com.fasterxml.jackson.module:jackson-module-kotlin")
-    testImplementation("org.jsoup:jsoup:1.14.3")
-    implementation(platform("com.squareup.okhttp3:okhttp-bom:4.9.2"))
+    kapt("io.micronaut.validation:micronaut-validation-processor")
+    implementation("io.micronaut.validation:micronaut-validation")
+    implementation("io.micronaut:micronaut-jackson-databind")
+    runtimeOnly("tools.jackson.module:jackson-module-kotlin")
+    runtimeOnly("org.yaml:snakeyaml")
+    testImplementation("org.jsoup:jsoup:${jsoupVersion}")
+    implementation(platform("com.squareup.okhttp3:okhttp-bom:${okhttpVersion}"))
     implementation("com.squareup.okhttp3:okhttp")
 
     implementation("io.swagger.core.v3:swagger-annotations")
-    kapt("io.micronaut.openapi:micronaut-openapi:3.2.0")
+    kapt("io.micronaut.openapi:micronaut-openapi")
 
     implementation("io.micronaut:micronaut-management")
 }
 
-
 application {
     mainClass.set("com.innercirclesoftware.wkd_server.Application")
 }
-java {
-    sourceCompatibility = JavaVersion.toVersion("11")
-}
 
-tasks {
-    compileKotlin {
-        kotlinOptions {
-            jvmTarget = "11"
-        }
-    }
-    compileTestKotlin {
-        kotlinOptions {
-            jvmTarget = "11"
-        }
-    }
+kotlin {
+    jvmToolchain(25)
 }

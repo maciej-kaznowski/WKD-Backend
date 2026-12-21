@@ -1,7 +1,9 @@
 package com.innercirclesoftware.wkd_server.health
 
-import arrow.core.filterOrElse
-import arrow.core.getOrHandle
+import arrow.core.flatMap
+import arrow.core.getOrElse
+import arrow.core.left
+import arrow.core.right
 import com.innercirclesoftware.wkd_api.models.Journey
 import com.innercirclesoftware.wkd_api.models.Station
 import com.innercirclesoftware.wkd_core.Wkd
@@ -35,10 +37,12 @@ class WkdSearchHealthCheck @Inject constructor(
             .toInstant()
         return journeyService.searchJourneys(journeyTime, from, to)
             .mapLeft { error -> "Failed to search journeys: $error" }
-            .filterOrElse({ journeys -> journeys.isNotEmpty() }) { "No journeys returned" }
-            .tap { healthReportingService.reportInternalCheck() }
-            .tapLeft { healthReportingService.reportInternalCheck(success = false) }
-            .getOrHandle { error -> throw IllegalStateException(error) }
+            .flatMap { journeys ->
+                if (journeys.isNotEmpty()) journeys.right() else "No journeys returned".left()
+            }
+            .onRight { healthReportingService.reportInternalCheck() }
+            .onLeft { healthReportingService.reportInternalCheck(success = false) }
+            .getOrElse { error -> throw IllegalStateException(error) }
     }
 
     override fun getName(): String = "Search scraping"

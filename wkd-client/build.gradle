@@ -1,7 +1,7 @@
 plugins {
     id("java-library")
-    id("org.jetbrains.kotlin.jvm") version "1.6.20"
-    id("org.jetbrains.kotlin.kapt") version "1.6.20"
+    id("org.jetbrains.kotlin.jvm")
+    id("com.google.devtools.ksp")
     id('maven-publish')
 }
 
@@ -16,34 +16,28 @@ publishing {
     }
 }
 
-def kotlinVersion = project.properties.get("kotlinVersion")
-
 dependencies {
     api(project(":wkd-api"))
 
-    implementation "org.jetbrains.kotlin:kotlin-stdlib-jdk8:${kotlinVersion}"
-    implementation 'com.squareup.retrofit2:retrofit:2.9.0'
-    implementation "com.squareup.retrofit2:converter-moshi:2.9.0"
+    implementation(platform("org.jetbrains.kotlin:kotlin-bom:${kotlinVersion}"))
+    api(platform("com.squareup.retrofit2:retrofit-bom:3.0.0"))
+    api("com.squareup.retrofit2:retrofit")
+    implementation("com.squareup.retrofit2:converter-moshi")
+    implementation(platform("com.squareup.okhttp3:okhttp-bom:${okhttpVersion}"))
 
-    def moshiVer = "1.12.0"
-    implementation "com.squareup.moshi:moshi:$moshiVer"
+    def moshiVer = "1.15.2"
+    api "com.squareup.moshi:moshi:$moshiVer"
     implementation "com.squareup.moshi:moshi-adapters:$moshiVer"
-    kapt "com.squareup.moshi:moshi-kotlin-codegen:$moshiVer"
+    ksp "com.squareup.moshi:moshi-kotlin-codegen:$moshiVer"
 }
 
 java {
-    sourceCompatibility = JavaVersion.toVersion("11")
+    sourceCompatibility = JavaVersion.VERSION_11
+    targetCompatibility = JavaVersion.VERSION_11
 }
 
-tasks {
-    compileKotlin {
-        kotlinOptions {
-            jvmTarget = "11"
-        }
-    }
-    compileTestKotlin {
-        kotlinOptions {
-            jvmTarget = "11"
-        }
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_11
     }
 }

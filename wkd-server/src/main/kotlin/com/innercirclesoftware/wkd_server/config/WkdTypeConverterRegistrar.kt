@@ -1,7 +1,7 @@
 package com.innercirclesoftware.wkd_server.config
 
 import io.micronaut.core.annotation.TypeHint
-import io.micronaut.core.convert.ConversionService
+import io.micronaut.core.convert.MutableConversionService
 import io.micronaut.core.convert.TypeConverterRegistrar
 import jakarta.inject.Singleton
 import java.time.Instant
@@ -18,7 +18,7 @@ class WkdTypeConverterRegistrar : TypeConverterRegistrar {
      *
      * Micronaut by default doesn't support Instant as a convertable type (see `io.micronaut.runtime.converters.time.TimeConverterRegistrar`)
      */
-    override fun register(conversionService: ConversionService<*>) {
+    override fun register(conversionService: MutableConversionService) {
         conversionService.addConverter(
             Instant::class.java,
             String::class.java,

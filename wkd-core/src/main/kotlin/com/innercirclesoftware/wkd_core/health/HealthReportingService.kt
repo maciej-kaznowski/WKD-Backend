@@ -20,7 +20,7 @@ class HealthReportingService @Inject constructor(
                     success = success,
                 )
             }
-            .tapLeft { error ->
+            .onLeft { error ->
                 logger.error(
                     "Error reporting internal check to healthchecks.io for success=$success",
                     error,
@@ -36,7 +36,7 @@ class HealthReportingService @Inject constructor(
                     success = success,
                 )
             }
-            .tapLeft { error ->
+            .onLeft { error ->
                 logger.error(
                     "Error reporting search endpoint hit event to healthchecks.io for success=$success",
                     error,
