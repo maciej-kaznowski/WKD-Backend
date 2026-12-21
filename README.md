@@ -2,6 +2,22 @@
 
 Use JDK 25 for the full Gradle build and to run the server. The published `wkd-api` and `wkd-client` libraries target Java 11.
 
+## Build and push the Docker image
+
+With Docker running, JDK 25 selected, and the AWS CLI signed in to the account that owns the ECR repository, run from the project root:
+
+```sh
+./gradlew :wkd-server:dockerBuild
+
+REGISTRY=644855675116.dkr.ecr.eu-central-1.amazonaws.com
+TAG="$(date +%s)000"
+aws ecr get-login-password --region eu-central-1 |
+  docker login --username AWS --password-stdin "$REGISTRY"
+
+docker tag wkd-server:latest "$REGISTRY/wkd-schedule:$TAG"
+docker push "$REGISTRY/wkd-schedule:$TAG"
+```
+
 ## Publishing to maven local
 
 `:wkd-api` and `:wkd-client` can be published to maven local by running:
